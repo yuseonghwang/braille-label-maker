@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142b46">
+<title>점자 라벨 메이커</title>
+<style>
+:root{--bg:#f3f6fa;--panel:#fff;--ink:#172334;--muted:#536579;--line:#ccd6e2;--accent:#145da0;--accent2:#e8f2fc;--focus:#ffbf47;--label:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:16px;line-height:1.55}
+body.large{font-size:19px}body.high{--bg:#000;--panel:#080808;--ink:#fff;--muted:#eee;--line:#fff;--accent:#ff0;--accent2:#222;--label:#fff}
+header{background:#142b46;color:#fff;padding:22px max(18px,calc((100% - 1120px)/2))}
+header h1{margin:0;font-size:1.7rem}header p{margin:5px 0 0;color:#dbe8f5}
+main{max-width:1120px;margin:22px auto;padding:0 16px 50px}
+.notice{background:#fff7df;border:1px solid #e7c96e;color:#4b3910;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.high .notice{background:#181400;color:#fff}
+.layout{display:grid;grid-template-columns:minmax(280px, .95fr) minmax(320px,1.05fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+h2{font-size:1.18rem;margin:0 0 12px}h3{font-size:1rem;margin:18px 0 8px}
+label{display:block;font-weight:700;margin:12px 0 5px}
+textarea,input,select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+textarea{min-height:110px;resize:vertical}
+button{min-height:46px;padding:9px 14px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:white;font:inherit;font-weight:700;cursor:pointer}
+button.secondary{background:var(--panel);color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets{display:flex;flex-wrap:wrap;gap:7px}
+.presets button{background:var(--accent2);color:var(--ink);border-color:var(--line)}
+small,.muted{color:var(--muted)}
+.result{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
+.unicode{font-size:1.7rem;line-height:1.8;letter-spacing:.06em;word-break:break-all}
+.cells{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cell{border:1px solid var(--line);border-radius:8px;padding:7px 6px;min-width:52px;text-align:center;background:var(--panel)}
+.cell .glyph{font-size:1.65rem;line-height:1.3}
+.dots{display:grid;grid-template-columns:repeat(2,10px);grid-template-rows:repeat(3,10px);gap:4px;justify-content:center;margin:4px auto}
+.dot{width:9px;height:9px;border-radius:50%;border:1px solid #778;background:transparent}
+.dot.on{background:#111;border-color:#111}.high .dot.on{background:#fff;border-color:#fff}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settings label{margin-top:5px}.settings input,.settings select{min-width:0}
+.preview-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:#e8edf3;max-width:100%}
+.sheet{background:white;color:#111;margin:0 auto;width:210mm;min-height:297mm;padding:10mm;display:grid;align-content:start;gap:3mm;box-shadow:0 1px 6px #0002}
+.sticker{border:1px dashed #aab3bf;min-width:0;min-height:20mm;padding:3mm;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;text-align:center;break-inside:avoid}
+.sticker .source{font-size:10pt;line-height:1.2;overflow-wrap:anywhere}
+.sticker .braille{font-size:var(--dot-size,24pt);line-height:1.4;letter-spacing:.08em;overflow-wrap:anywhere}
+.sticker.empty{border:0}
+.list{display:grid;gap:7px;margin-top:10px}.saved{border:1px solid var(--line);border-radius:8px;padding:9px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+footer{margin-top:18px;color:var(--muted);font-size:.92rem}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.sheet{transform-origin:top left}}
+@media(max-width:520px){main{padding:0 10px 30px}.panel{padding:13px}.settings{grid-template-columns:1fr 1fr}.unicode{font-size:1.35rem}}
+@page{size:A4 portrait;margin:0}
+@media print{
+ body{background:#fff!important;color:#000!important;font-size:12pt}
+ header,.notice,.editor,.controls,.saved-area,footer,.screen-only{display:none!important}
+ main{max-width:none;margin:0;padding:0}
+ .layout{display:block}.preview-panel{border:0;padding:0;border-radius:0}
+ .preview-wrap{overflow:visible;border:0;padding:0;background:#fff}
+ .sheet{width:210mm;height:297mm;min-height:297mm;margin:0;padding:var(--page-margin,10mm);box-shadow:none;gap:var(--gap,3mm)}
+ .sticker{border:var(--cutline,1px dashed #999);min-height:0}
+ .sticker .braille{font-size:var(--print-dot,24pt)}
+}
+</style>
+</head>
+<body>
+<header><h1>점자 라벨 메이커</h1><p>글자를 입력하고 점자 라벨을 배치해 A4 용지로 인쇄하세요.</p>
+<div class="actions screen-only"><button id="largeText" type="button" class="secondary">글자 크게</button><button id="contrast" type="button" class="secondary">고대비 켜기</button></div></header>
+<main>
+<div class="notice" role="note"><strong>중요한 안내</strong><br>
+현재 포함된 점역기는 오프라인 실행을 위한 <b>기초 자모 변환기</b>입니다. 2024년 개정 한국 점자 규정 전체를 구현하거나 검증한 점역기가 아닙니다. 약자, 문맥·음운 규칙, 일부 문장부호와 외국어 표기는 정확하지 않을 수 있습니다. 약통·약품·안전·시설 안내 등 실제 사용 전에는 반드시 점자 전문가 또는 점자 사용자에게 결과를 확인받으세요.
+</div>
+<div class="layout">
+<section class="panel editor" aria-labelledby="inputTitle">
+<h2 id="inputTitle">1. 라벨 내용 입력</h2>
+<div class="presets" aria-label="예시 문구">
+<button type="button" data-preset="약통">약통</button><button type="button" data-preset="전자레인지">전자레인지</button><button type="button" data-preset="현관">현관 문패</button><button type="button" data-preset="화장실">화장실</button>
+</div>
+<label for="sourceText">라벨에 넣을 글자</label>
+<textarea id="sourceText" placeholder="예: 아침 약&#10;전자레인지&#10;화장실" aria-describedby="inputHelp">안녕하세요</textarea>
+<small id="inputHelp">줄바꿈은 라벨 안에서도 줄바꿈으로 표시됩니다. 현재 점역 지원: 한글 음절의 자모 분해, 숫자, 기본 영문자, 일부 문장부호.</small>
+<div class="actions"><button id="translateBtn" type="button">점역 및 미리보기</button><button id="saveBtn" type="button" class="secondary">현재 라벨 저장</button></div>
+<div class="result" aria-live="polite" aria-atomic="true">
+<strong>점자 유니코드 결과</strong><div id="unicode" class="unicode">⠣⠒⠉⠻⠚⠠⠝⠬</div>
+<div id="warning" class="muted">기초 자모 변환 결과입니다. 공식 규정 준수 여부를 보증하지 않습니다.</div>
+</div>
+<h3>6점 칸 보기</h3><div id="cellView" class="cells" aria-label="점자 6점 칸 시각화"></div>
+</section>
+
+<section class="panel preview-panel" aria-labelledby="previewTitle">
+<h2 id="previewTitle">2. A4 라벨 배치 미리보기</h2>
+<div class="controls">
+<div class="settings">
+<div><label for="presetSize">라벨 규격</label><select id="presetSize"><option value="custom">사용자 지정</option><option value="70x35">70 × 35 mm</option><option value="50x25">50 × 25 mm</option><option value="40x20">40 × 20 mm</option><option value="90x30">90 × 30 mm</option></select></div>
+<div><label for="columns">가로 칸 수</label><input id="columns" type="number" min="1" max="6" value="2"></div>
+<div><label for="rows">세로 칸 수</label><input id="rows" type="number" min="1" max="12" value="7"></div>
+<div><label for="copies">반복 장수</label><input id="copies" type="number" min="1" max="100" value="1"></div>
+<div><label for="labelWidth">라벨 너비 (mm)</label><input id="labelWidth" type="number" min="10" max="190" value="90"></div>
+<div><label for="labelHeight">라벨 높이 (mm)</label><input id="labelHeight" type="number" min="8" max="280" value="35"></div>
+<div><label for="margin">용지 여백 (mm)</label><input id="margin" type="number" min="0" max="30" value="10"></div>
+<div><label for="gap">라벨 사이 간격 (mm)</label><input id="gap" type="number" min="0" max="20" value="3"></div>
+<div><label for="dotSize">점자 글자 크기 (pt)</label><input id="dotSize" type="number" min="12" max="48" value="24"></div>
+<div><label for="cutline">자르기 선</label><select id="cutline"><option value="1px dashed #999">점선</option><option value="1px solid #999">실선</option><option value="0">표시 안 함</option></select></div>
+</div>
+<div class="actions"><button id="printBtn" type="button">인쇄하기</button><button id="refreshBtn" class="secondary" type="button">배치 갱신</button></div>
+</div>
+<div class="preview-wrap" id="previewWrap" tabindex="0" aria-label="A4 인쇄 미리보기. 작은 화면에서는 좌우로 스크롤할 수 있습니다.">
+<div class="sheet" id="sheet"></div>
+</div>
+<div class="saved-area">
+<hr><h2>3. 저장한 라벨</h2>
+<div class="actions"><button id="exportBtn" type="button" class="secondary">JSON 내보내기</button><button id="importBtn" type="button" class="secondary">JSON 가져오기</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+<div id="savedList" class="list" aria-live="polite"></div>
+</div>
+</section>
+</div>
+<section class="panel" style="margin-top:18px">
+<h2>사용법과 주의사항</h2>
+<ol>
+<li>예시 문구를 누르거나 글자를 입력한 뒤 <b>점역 및 미리보기</b>를 누릅니다.</li>
+<li>라벨 규격과 칸 수, 반복 장수, 여백, 점 크기를 조절합니다.</li>
+<li>인쇄 화면에서 용지 A4, 배율 <b>100% 또는 실제 크기</b>, 머리글·바닥글 끄기를 확인합니다.</li>
+<li>프린터·용지·점자 구현 방식에 따라 점의 크기와 돌출 높이가 달라집니다. 일반 잉크젯 출력은 촉각 점자를 만들지 못합니다. 엠보싱 등 실제 점자 출력 수단이 필요합니다.</li>
+<li>점자는 반드시 읽는 사람이 확인해야 합니다. 규정은 개정될 수 있으므로 최신 공식 자료를 확인하세요.</li>
+</ol>
+<p>현재 되는 것: 오프라인 입력·기초 변환·6점 시각화·A4 배치·인쇄용 레이아웃·브라우저 저장·JSON 백업.</p>
+<p>현재 안 되는 것: 2024 규정 전체 점역 보증, 약자·문맥 처리, 점자 교정 인증, 프린터의 실제 점 돌출 보장.</p>
+<p>공식 기준: <a href="https://www.korean.go.kr/front/etcData/etcDataView.do?etc_seq=710" target="_blank" rel="noopener">국립국어원 2024 개정 한국 점자 규정</a></p>
+</section>
+<footer>점자 라벨 메이커 · 브라우저 안에서만 동작합니다. 입력 내용과 저장 목록은 이 브라우저의 localStorage에 저장되며 외부 서버로 전송하지 않습니다.</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const braille = {
+ // 초성 기본형 (기초 자모 단순 대응)
+ "ㄱ":"⠈","ㄴ":"⠉","ㄷ":"⠊","ㄹ":"⠐","ㅁ":"⠑","ㅂ":"⠘","ㅅ":"⠠","ㅇ":"⠛","ㅈ":"⠨","ㅊ":"⠰","ㅋ":"⠋","ㅌ":"⠓","ㅍ":"⠙","ㅎ":"⠚",
+ // 된소리 표시는 된소리 표지+기본 초성으로 근사 표시
+ "ㄲ":"⠠⠈","ㄸ":"⠠⠊","ㅃ":"⠠⠘","ㅆ":"⠠⠠","ㅉ":"⠠⠨",
+ "ㅏ":"⠣","ㅐ":"⠗","ㅑ":"⠜","ㅒ":"⠜⠗","ㅓ":"⠎","ㅔ":"⠝","ㅕ":"⠱","ㅖ":"⠱⠝","ㅗ":"⠥","ㅘ":"⠧","ㅙ":"⠧⠗","ㅚ":"⠽","ㅛ":"⠬","ㅜ":"⠍","ㅝ":"⠏","ㅞ":"⠏⠝","ㅟ":"⠍⠗","ㅠ":"⠩","ㅡ":"⠪","ㅢ":"⠺","ㅣ":"⠕",
+ // 종성 기초형
+ "ㄱ_":"⠁","ㄴ_":"⠒","ㄷ_":"⠔","ㄹ_":"⠂","ㅁ_":"⠢","ㅂ_":"⠃","ㅅ_":"⠄","ㅇ_":"⠶","ㅈ_":"⠅","ㅊ_":"⠆","ㅋ_":"⠖","ㅌ_":"⠦","ㅍ_":"⠲","ㅎ_":"⠴",
+ "ㄲ_":"⠁","ㅆ_":"⠄"
+};
+const L=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const V=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+const T=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const digit={"1":"⠁","2":"⠃","3":"⠉","4":"⠙","5":"⠑","6":"⠋","7":"⠛","8":"⠓","9":"⠊","0":"⠚"};
+const latin={"a":"⠁","b":"⠃","c":"⠉","d":"⠙","e":"⠑","f":"⠋","g":"⠛","h":"⠓","i":"⠊","j":"⠚","k":"⠅","l":"⠇","m":"⠍","n":"⠝","o":"⠕","p":"⠏","q":"⠟","r":"⠗","s":"⠎","t":"⠞","u":"⠥","v":"⠧","w":"⠺","x":"⠭","y":"⠽","z":"⠵"};
+const punctuation={" ":"⠀","\n":"⠀","\t":"⠀",".":"⠲",",":"⠐","?":"⠦","!":"⠖",":":"⠒",";":"⠆","-":"⠤","(":"⠣",")":"⠜","/":"⠌","'":"⠄",'"':"⠶"};
+const bitMap = new Map();
+for(let n=0;n<256;n++){const cp=0x2800+n;bitMap.set(String.fromCodePoint(cp),n);}
+function dotsFor(ch){const n=bitMap.get(ch)||0;return [1,4,2,5,3,6].map((d)=>!!(n&(1<<(d-1))));}
+function convertChar(ch){
+ const code=ch.codePointAt(0);
+ if(code>=0xAC00&&code<=0xD7A3){
+   const s=code-0xAC00, li=Math.floor(s/588), vi=Math.floor((s%588)/28), ti=s%28;
+   let out=braille[L[li]]||"�";
+   out+=braille[V[vi]]||"�";
+   if(ti){const fin=T[ti];out+=braille[fin+"_"]||braille[fin]||"�";}
+   return out;
+ }
+ if(/[0-9]/.test(ch))return "⠼"+digit[ch];
+ if(/[a-z]/i.test(ch))return (ch===ch.toUpperCase()?"⠠":"")+latin[ch.toLowerCase()];
+ if(punctuation[ch])return punctuation[ch];
+ if(ch==="\r")return "";
+ if(ch==="\n")return "⠀";
+ return "�";
+}
+function translate(s){
+ const chars=Array.from(s);let out="";
+ for(let i=0;i<chars.length;i++){
+  if(/[0-9]/.test(chars[i])){if(i===0||!/[0-9]/.test(chars[i-1]))out+="⠼";out+=digit[chars[i]];}
+  else out+=convertChar(chars[i]);
+ }
+ return out;
+}
+function renderCells(value){
+ const root=$("cellView");root.replaceChildren();
+ Array.from(value).forEach((ch,i)=>{
+  if(ch==="⠀") {const gap=document.createElement("span");gap.className="cell";gap.textContent="공백";root.append(gap);return;}
+  const item=document.createElement("div");item.className="cell";
+  const glyph=document.createElement("div");glyph.className="glyph";glyph.textContent=ch;
+  const grid=document.createElement("div");grid.className="dots";grid.setAttribute("aria-label", "점자 칸 "+(i+1));
+  dotsFor(ch).forEach(on=>{const d=document.createElement("span");d.className="dot"+(on?" on":"");d.setAttribute("aria-hidden","true");grid.append(d);});
+  item.append(glyph,grid);root.append(item);
+ });
+}
+let currentText=$("sourceText").value;
+function update(){
+ currentText=$("sourceText").value;
+ const converted=translate(currentText);
+ $("unicode").textContent=converted||"입력한 글자가 없습니다.";
+ $("warning").textContent=converted.includes("�")?"일부 문자를 변환하지 못했습니다(�). 지원 범위를 확인하세요. 기초 자모 변환 결과이며 공식 점역 검증은 아닙니다.":"기초 자모 변환 결과입니다. 약자·문맥·음운 규칙 등은 적용되지 않으며 공식 규정 준수를 보증하지 않습니다.";
+ renderCells(converted);renderSheet();
+}
+function intVal(id,def,min,max){const n=Number($(id).value);return Number.isFinite(n)?Math.min(max,Math.max(min,Math.round(n))):def;}
+function renderSheet(){
+ const sheet=$("sheet");sheet.replaceChildren();
+ const cols=intVal("columns",2,1,6), rows=intVal("rows",7,1,12), copies=intVal("copies",1,1,100);
+ const width=intVal("labelWidth",90,10,190), height=intVal("labelHeight",35,8,280);
+ const margin=intVal("margin",10,0,30), gap=intVal("gap",3,0,20), size=intVal("dotSize",24,12,48);
+ sheet.style.setProperty("--page-margin",margin+"mm");sheet.style.setProperty("--gap",gap+"mm");sheet.style.setProperty("--cutline",$("cutline").value);sheet.style.setProperty("--print-dot",size+"pt");sheet.style.setProperty("--dot-size",size+"pt");
+ sheet.style.gridTemplateColumns=`repeat(${cols}, ${width}mm)`;
+ sheet.style.gridAutoRows=height+"mm";
+ sheet.style.gap=gap+"mm";
+ sheet.style.padding=margin+"mm";
+ const text=currentText.trim()||"";
+ const cells=cols*rows;
+ for(let i=0;i<cells;i++){
+  const el=document.createElement("div");el.className="sticker";
+  if(i<copies&&text){const src=document.createElement("div");src.className="source";src.textContent=text;
+   const br=document.createElement("div");br.className="braille";br.textContent=translate(text);
+   el.append(src,br);
+  }else{el.classList.add("empty");}
+  sheet.append(el);
+ }
+}
+$("translateBtn").addEventListener("click",update);
+$("refreshBtn").addEventListener("click",renderSheet);
+$("printBtn").addEventListener("click",()=>{update();window.print();});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{$("sourceText").value=({약통:"아침 약",전자레인지:"전자레인지",현관:"현관",화장실:"화장실"})[b.dataset.preset];update();}));
+$("presetSize").addEventListener("change",()=>{
+ const v=$("presetSize").value;if(v!=="custom"){const [w,h]=v.split("x");$("labelWidth").value=w;$("labelHeight").value=h;renderSheet();}
+});
+["columns","rows","copies","labelWidth","labelHeight","margin","gap","dotSize","cutline"].forEach(id=>$(id).addEventListener("change",renderSheet));
+const STORAGE="brailleLabelMaker.items.v1";
+function getSaved(){try{return JSON.parse(localStorage.getItem(STORAGE)||"[]");}catch(e){return [];}}
+function setSaved(a){localStorage.setItem(STORAGE,JSON.stringify(a));renderSaved();}
+function renderSaved(){
+ const root=$("savedList");root.replaceChildren();const arr=getSaved();
+ if(!arr.length){root.textContent="저장된 라벨이 없습니다.";return;}
+ arr.forEach((item,i)=>{const row=document.createElement("div");row.className="saved";
+  const name=document.createElement("span");name.textContent=item.text;
+  const load=document.createElement("button");load.className="secondary";load.textContent="불러오기";load.addEventListener("click",()=>{$("sourceText").value=item.text;update();});
+  const del=document.createElement("button");del.className="secondary";del.textContent="삭제";del.addEventListener("click",()=>{const a=getSaved();a.splice(i,1);setSaved(a);});
+  row.append(name,load,del);root.append(row);
+ });
+}
+$("saveBtn").addEventListener("click",()=>{const text=$("sourceText").value.trim();if(!text){alert("저장할 글자를 입력하세요.");return;}const a=getSaved();a.unshift({text,createdAt:new Date().toISOString()});setSaved(a.slice(0,100));});
+$("exportBtn").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify({app:"점자 라벨 메이커",version:1,items:getSaved()},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="점자라벨-백업.json";a.click();URL.revokeObjectURL(url);
+});
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());const items=Array.isArray(data)?data:data.items;
+  if(!Array.isArray(items)||items.some(x=>!x||typeof x.text!=="string"))throw new Error("형식 오류");
+  setSaved(items.slice(0,100).map(x=>({text:x.text,createdAt:x.createdAt||new Date().toISOString()})));alert("가져오기가 완료되었습니다.");
+ }catch(err){alert("JSON 파일을 읽지 못했습니다. 올바른 백업 파일인지 확인하세요.");}
+ e.target.value="";
+});
+$("largeText").addEventListener("click",()=>document.body.classList.toggle("large"));
+$("contrast").addEventListener("click",()=>document.body.classList.toggle("high"));
+renderSaved();update();
+</script>
+</body>
+</html>
